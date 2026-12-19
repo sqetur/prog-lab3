@@ -17,7 +17,7 @@ bool isLower(char c) { return c >= 'a' && c <= 'z'; }
 bool isLetter(char c) { return isUpper(c) || isLower(c); }
 bool isDigit(char c) { return c >= '0' && c <= '9'; }
 bool isPunct(char c) { return c == '.' || c == ',' || c == '!' || c == '?' || c == ';' || c == ':'; }
-
+bool isWordChar(char c) { return isLetter(c) || isDigit(c); }
 char toLowerCh(char c) {
     if (isUpper(c)) return (char)(c - 'A' + 'a');
     return c;
@@ -53,7 +53,7 @@ void printList(const vector<string>& arr) {
 
 int readInt() {
     string line;
-    if (!getline(cin, line)) return 0;  
+    if (!getline(cin, line)) return 0; 
     int v = 0;
     bool any = false;
     for (int i = 0; i < (int)line.length(); ++i) {
@@ -71,7 +71,7 @@ bool splitToWords(const string& raw) {
     int n = raw.length();
     for (int i = 0; i <= n; ++i) {
         char c = (i < n) ? raw[i] : ' ';
-        if (isLetter(c) || isDigit(c)) {
+        if (isWordChar(c)) {
             cur += toLowerCh(c);
             if ((int)cur.length() > MAX_LEN) {
                 cout << "Ошибка: слово длиннее " << MAX_LEN << " символов." << endl;
@@ -146,10 +146,10 @@ string editText(const string& raw) {
     int i = 0;
     while (i < n) {
         char c = raw[i];
-        if (isLetter(c) || isDigit(c)) {
+        if (isWordChar(c)) {
             string w = "";
             bool first = true;
-            while (i < n && (isLetter(raw[i]) || isDigit(raw[i]))) {
+            while (i < n && isWordChar(raw[i])) {
                 if (first) w += toUpperCh(raw[i]);
                 else       w += toLowerCh(raw[i]);
                 first = false;
@@ -171,13 +171,13 @@ string editText(const string& raw) {
             i = j;
         }
         else {
-            ++i;   // пробелы просто пропускаем
+            ++i;
         }
     }
     // в конце должна стоять точка
     int L = res.length();
     if (L > 0 && res[L - 1] != '.') {
-        if (isPunct(res[L - 1])) {          // замена чужого знака на точку
+        if (isPunct(res[L - 1])) {    // замена чужого знака на точку
             string t = "";
             for (int k = 0; k < L - 1; ++k) t += res[k];
             res = t;
@@ -252,7 +252,7 @@ void task3_5() {   // первая буква встречается в слов
     int k = 0;
     for (int i = 0; i < (int)words.size(); ++i) {
         const string& w = words[i];
-        if (!isLetter(w[0])) continue;      // слово начинается с цифры — первой буквы «нет»
+        if (!isLetter(w[0])) continue;      // слово начинается с цифры -> первой буквы нет
         bool found = false;
         for (int j = 1; j < (int)w.length(); ++j)
             if (w[j] == w[0]) { found = true; break; }
@@ -353,8 +353,10 @@ void task4_7() {   // 2 или 3 колонки, выравнивание по �
 }
 
 // Линейный (наивный) поиск, O(n*m)
+// для пустого образца и образца длиннее текста возвращается 0
 int searchNaive(const string& t, const string& p, int* res) {
     int n = t.length(), m = p.length(), cnt = 0;
+    if (m == 0 || m > n) return 0;
     for (int i = 0; i + m <= n; ++i) {
         int j = 0;
         while (j < m && t[i + j] == p[j]) ++j;
@@ -363,9 +365,10 @@ int searchNaive(const string& t, const string& p, int* res) {
     return cnt;
 }
 
-// КМП те Кнут-Моррис-Пратт, O(n+m)
+// КМП (Кнут-Моррис-Пратт), O(n+m)
 int searchKMP(const string& t, const string& p, int* res) {
     int n = t.length(), m = p.length(), cnt = 0;
+    if (m == 0 || m > n) return 0;   // иначе pi[0] вышел бы за границы массива
     int* pi = new int[m];
     pi[0] = 0;
     for (int i = 1; i < m; ++i) {
@@ -374,7 +377,7 @@ int searchKMP(const string& t, const string& p, int* res) {
         if (p[i] == p[k]) ++k;
         pi[i] = k;
     }
-    // проход по тексту, k — сколько символов образца сейчас совпало
+    // проход по тексту k это сколько символов образца сейчас совпало
     int k = 0;
     for (int i = 0; i < n; ++i) {
         while (k > 0 && t[i] != p[k]) k = pi[k - 1];
@@ -391,6 +394,7 @@ int searchKMP(const string& t, const string& p, int* res) {
 // Бойер-Мур: «плохой символ» + «хороший суффикс»
 int searchBM(const string& t, const string& p, int* res) {
     int n = t.length(), m = p.length(), cnt = 0;
+    if (m == 0 || m > n) return 0;
     // таблица плохого символа
     int bad[256];
     for (int i = 0; i < 256; ++i) bad[i] = -1;
@@ -416,8 +420,8 @@ int searchBM(const string& t, const string& p, int* res) {
         if (shift[i] == 0) shift[i] = j;
         if (i == j) j = border[j];
     }
-    
-    int s = 0;   
+
+    int s = 0;   // сдвиг образца относительно начала текста; сравнение идёт справа налево
     while (s + m <= n) {
         int k = m - 1;
         while (k >= 0 && p[k] == t[s + k]) --k;
@@ -517,7 +521,12 @@ void task6() {
                 string pat = "";
                 for (int i = 0; i < m; ++i) pat += text[n / 2 + i];
 
-                int c1 = 0, c2 = 0, c3 = 0;
+                // сначала по одному запуску каждого алгоритма: позиции должны совпасть
+                int c1 = searchNaive(text, pat, r1);
+                int c2 = searchKMP(text, pat, r2);
+                int c3 = searchBM(text, pat, r3);
+                bool ok = sameResults(r1, c1, r2, c2) && sameResults(r1, c1, r3, c3);
+
                 auto t0 = Clock::now();
                 for (int r = 0; r < runs; ++r) c1 = searchNaive(text, pat, r1);
                 auto t1 = Clock::now();
@@ -529,8 +538,6 @@ void task6() {
                 double d1 = chrono::duration<double, micro>(t1 - t0).count() / runs;
                 double d2 = chrono::duration<double, micro>(t2 - t1).count() / runs;
                 double d3 = chrono::duration<double, micro>(t3 - t2).count() / runs;
-                bool ok = sameResults(r1, c1, r2, c2) && sameResults(r1, c1, r3, c3);
-
                 cout << n << "\t" << m << "\t" << runs << "\t\t"
                     << d1 << "\t\t" << d2 << "\t" << d3 << "\t\t"
                     << (ok ? "да" : "НЕТ") << endl;
