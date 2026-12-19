@@ -53,7 +53,7 @@ void printList(const vector<string>& arr) {
 
 int readInt() {
     string line;
-    if (!getline(cin, line)) return 0;   // конец ввода -> выход
+    if (!getline(cin, line)) return 0;  
     int v = 0;
     bool any = false;
     for (int i = 0; i < (int)line.length(); ++i) {
@@ -609,7 +609,7 @@ int main() {
     int choice;
     do {
         cout << endl;
-        cout << "0 - Выход\n ";
+        cout << "0 - Выход\n";
         cout << "1 - Ввод последовательности\n";
         cout << "2 - Редактирование текста\n";
         cout << "3 - Выборка слов по критериям\n";
